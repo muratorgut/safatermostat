@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akıllı Ev Termostatı</title>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162033;
+      --card2: #1e293b;
+      --border: #2b3952;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --hot: #ef4444;
+      --warm: #f59e0b;
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 20px; font-weight: 700; }
+    .sync-pill {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card);
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 10px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .alert-banner {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--hot);
+      color: #fecaca;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .big-temp { font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+    .big-temp span { font-size: 24px; font-weight: 500; color: var(--muted); }
+    .boiler-badge {
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .boiler-on { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid var(--hot); }
+    .boiler-off { background: rgba(148, 163, 184, 0.14); color: var(--muted); border: 1px solid var(--border); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .metric {
+      background: var(--card2);
+      padding: 10px;
+      border-radius: 11px;
+      text-align: center;
+    }
+    .metric .lbl { font-size: 11px; color: var(--muted); }
+    .metric .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .reason {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      background: var(--card2);
+      padding: 9px 12px;
+      border-radius: 10px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      background: var(--card2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 4px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .stepper-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-val { font-size: 18px; font-weight: 700; min-width: 58px; text-align: center; }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-secondary {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .helper-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+    .day-card {
+      background: var(--card2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .day-name { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #93c5fd; }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .slot-box {
+      background: var(--card);
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .slot-box label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .slot-inputs { display: flex; gap: 6px; }
+    input[type="time"], input[type="number"], input[type="text"] {
+      background: var(--card2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .algo-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .algo-row:last-child { border-bottom: none; }
+    .algo-row .desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .algo-row input[type="number"] { width: 88px; text-align: right; }
+    .algo-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); }
+
+    .chart-wrap { width: 100%; overflow: hidden; }
+    .chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 99;
+    }
+    .setup-box {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warm);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Akıllı Termostat</h1>
+    <div class="sync-pill" id="syncStatus">Bağlanıyor...</div>
+  </header>
+
+  <div class="setup-box" id="setupBox">
+    <strong>Firebase URL tanımlı değil!</strong><br />
+    <code>web_panel/config.js</code> dosyasını düzenleyebilir veya hızlı test için aşağıya Firebase Realtime Database URL'nizi girebilirsiniz:
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input type="text" id="manualFbUrl" placeholder="https://proje-default-rtdb.europe-west1.firebasedatabase.app" />
+      <button class="btn-secondary" onclick="saveManualUrl()">Bağlan</button>
+    </div>
+  </div>
+
+  <div class="alert-banner" id="alertBanner"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dash', this)">Kontrol</button>
+    <button class="tab-btn" onclick="switchTab('sched', this)">Haftalık Program</button>
+    <button class="tab-btn" onclick="switchTab('algo', this)">Akıllı Algoritma</button>
+  </div>
+
+  <!-- TAB 1: KONTROL PANELİ -->
+  <section id="tab-dash" class="tab-panel active">
+    <div class="card">
+      <div class="hero">
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px" id="slotLabel">Oda Sıcaklığı</div>
+          <div class="big-temp" id="roomTemp">--.-<span>°C</span></div>
+        </div>
+        <div style="text-align:right">
+          <div class="boiler-badge boiler-off" id="boilerBadge">KOMBİ KAPALI</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px" id="clockLabel">--:--</div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="lbl">Hedef</div>
+          <div class="val" id="targetVal">--.- °C</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Dış Sıcaklık</div>
+          <div class="val" id="outdoorVal">--.- °C</div>
+        </div>
+        <div class="metric">
+          <div class="lbl">Sensör Pili</div>
+          <div class="val" id="vbatVal">-- V</div>
+        </div>
+      </div>
+
+      <div class="reason" id="reasonText">Veri bekleniyor...</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between">
+        <span id="threshInfo">Eşikler: -- / --</span>
+        <span id="sensorAgeInfo">Son veri: --</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Hızlı Kontrol</div>
+      <div class="mode-grid">
+        <button class="mode-btn" data-mode="auto" onclick="setMode('auto')">Otomatik</button>
+        <button class="mode-btn" data-mode="manual" onclick="setMode('manual')">Manuel</button>
+        <button class="mode-btn" data-mode="night" onclick="setMode('night')">Gece</button>
+        <button class="mode-btn" data-mode="off" onclick="setMode('off')">Kapalı</button>
+      </div>
+
+      <div class="stepper-row">
+        <div>
+          <div style="font-weight:600;font-size:14px">Manuel Sıcaklık</div>
+          <div style="font-size:12px;color:var(--muted)">Manuel modda hedeflenen derece</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" onclick="stepTemp('manualTemp', -0.5)">−</button>
+          <div class="step-val" id="manualTempVal">21.5°</div>
+          <button class="step-btn" onclick="stepTemp('manualTemp', 0.5)">+</button>
+        </div>
+      </div>
+
+      <div class="stepper-row">
+        <div>
+          <div style="font-weight:600;font-size:14px">Gece Uyku Sıcaklığı</div>
+          <div style="font-size:12px;color:var(--muted)">Gece diliminde ve Gece modunda geçerli</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" onclick="stepTemp('nightTemp', -0.5)">−</button>
+          <div class="step-val" id="nightTempVal">19.0°</div>
+          <button class="step-btn" onclick="stepTemp('nightTemp', 0.5)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Son 24 Saat Grafiği</span>
+        <button class="btn-secondary" onclick="loadHistory()">Yenile</button>
+      </div>
+      <div class="chart-wrap" id="chartContainer">
+        <div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center">Henüz geçmiş verisi yok.</div>
+      </div>
+      <div class="chart-legend">
+        <span><span class="dot" style="background:#38bdf8"></span>Oda °C</span>
+        <span><span class="dot" style="background:#f59e0b"></span>Hedef °C</span>
+        <span><span class="dot" style="background:#94a3b8"></span>Dış °C</span>
+        <span><span class="dot" style="background:rgba(239,68,68,0.45)"></span>Kombi Açık</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: HAFTALIK PROGRAM -->
+  <section id="tab-sched" class="tab-panel">
+    <div class="card">
+      <div class="card-title">7 Günlük Haftalık Program</div>
+      <div class="helper-row">
+        <button class="btn-secondary" onclick="copyMonToWeekdays()">Pazartesi → Hafta İçi (Sal-Cum)</button>
+        <button class="btn-secondary" onclick="copySatToSun()">Cumartesi → Pazar</button>
+      </div>
+      <div id="scheduleContainer"></div>
+      <button class="btn-primary" onclick="saveSchedule()">Haftalık Programı Kaydet</button>
+    </div>
+  </section>
+
+  <!-- TAB 3: AKILLI ALGORİTMA -->
+  <section id="tab-algo" class="tab-panel">
+    <div class="card">
+      <div class="card-title">Dış Sıcaklık & Akıllı Algoritma Ayarları</div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Açma Histerezisi (°C)</strong>
+          <div class="desc">Oda sıcaklığı hedefin bu kadar altına düşünce kombi açılır</div>
+        </div>
+        <input type="number" step="0.05" id="a_hystOn" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Kapatma Histerezisi (°C)</strong>
+          <div class="desc">Oda sıcaklığı hedefin bu kadar üstüne çıkınca kombi kapanır</div>
+        </div>
+        <input type="number" step="0.05" id="a_hystOff" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Dış Sıcaklık Aşım Koruması</strong>
+          <div class="desc">Ilıman havada erken kapatır, soğuk havada erken açar</div>
+        </div>
+        <input type="checkbox" id="a_weatherComp" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Ilıman Hava Eşiği (°C)</strong>
+          <div class="desc">Bu dış sıcaklığın üstünde petek aşım önleme devreye girer</div>
+        </div>
+        <input type="number" step="0.5" id="a_mildRefTemp" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Aşım Önleme Katsayısı</strong>
+          <div class="desc">Her 1°C ılımanlık için erken kapatma (°C) — Önerilen: 0.03</div>
+        </div>
+        <input type="number" step="0.01" id="a_overshootCoeff" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Soğuk Hava Eşiği (°C)</strong>
+          <div class="desc">Bu dış sıcaklığın altında ısı kaybı telafisi başlar</div>
+        </div>
+        <input type="number" step="0.5" id="a_coldRefTemp" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Akıllı Ön Isıtma (Pre-Heat)</strong>
+          <div class="desc">Sonraki program saatine dış sıcaklığa göre önceden hazırlanır</div>
+        </div>
+        <input type="checkbox" id="a_preheatEnabled" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Ön Isıtma Hızı (dk / °C)</strong>
+          <div class="desc">1°C ısıtma için baz süre (soğukta otomatik artar)</div>
+        </div>
+        <input type="number" step="1" id="a_preheatMinPerDeg" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Maksimum Ön Isıtma (dk)</strong>
+          <div class="desc">Program saatinden en fazla kaç dk önce başlasın</div>
+        </div>
+        <input type="number" step="5" id="a_preheatMaxMin" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Yaz Modu Kesme (°C)</strong>
+          <div class="desc">Dış sıcaklık bu değerin üstündeyse kombi otomatik kapalı kalır</div>
+        </div>
+        <input type="number" step="0.5" id="a_summerCutoff" />
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Min Kombi Çalışma / Bekleme (dk)</strong>
+          <div class="desc">Kombiyi korumak için kısa aç/kapa engeli</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <input type="number" step="1" id="a_minOnMin" style="width:60px" title="Min Açık" />
+          <input type="number" step="1" id="a_minOffMin" style="width:60px" title="Min Kapalı" />
+        </div>
+      </div>
+
+      <div class="algo-row">
+        <div>
+          <strong>Sensör Kopma Güvenliği (dk)</strong>
+          <div class="desc">Bu süre boyunca sensörden veri gelmezse kombi kapatılır</div>
+        </div>
+        <input type="number" step="5" id="a_failsafeMin" />
+      </div>
+
+      <button class="btn-primary" onclick="saveAlgo()">Algoritma Ayarlarını Kaydet</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DAY_NAMES = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+    let dbUrl = (window.TERMOSTAT_CONFIG && window.TERMOSTAT_CONFIG.firebaseDbUrl) || localStorage.getItem("fb_url") || "";
+    let dbAuth = (window.TERMOSTAT_CONFIG && window.TERMOSTAT_CONFIG.firebaseAuth) || "";
+    let currentCfg = null;
+    let scheduleRendered = false;
+
+    function fbEndpoint(path) {
+      let clean = dbUrl.replace(/\/+$/, "");
+      return clean + path + ".json" + (dbAuth ? "?auth=" + encodeURIComponent(dbAuth) : "");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2400);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function saveManualUrl() {
+      const v = document.getElementById("manualFbUrl").value.trim().replace(/\/+$/, "");
+      if (!v.startsWith("https://")) {
+        showToast("Geçerli bir https:// Firebase URL girin");
+        return;
+      }
+      dbUrl = v;
+      localStorage.setItem("fb_url", v);
+      document.getElementById("setupBox").style.display = "none";
+      pollAll();
+      loadHistory();
+    }
+
+    function renderState(s) {
+      if (!s) return;
+      document.getElementById("roomTemp").innerHTML = s.hasSensor
+        ? `${Number(s.roomTemp).toFixed(1)}<span>°C</span>`
+        : `--.-<span>°C</span>`;
+      document.getElementById("slotLabel").textContent = `Oda Sıcaklığı • ${s.slot || ""}`;
+      document.getElementById("clockLabel").textContent = s.clock ? `Saat ${s.clock}` : "";
+      document.getElementById("targetVal").textContent = `${Number(s.effectiveTarget || 0).toFixed(1)} °C`;
+      document.getElementById("outdoorVal").textContent = s.hasOutdoor ? `${Number(s.outdoorTemp).toFixed(1)} °C` : "--";
+
+      const vbat = Number(s.vbat || 0);
+      const pct = Math.max(0, Math.min(100, Math.round(((vbat - 2.4) / 0.7) * 100)));
+      const vEl = document.getElementById("vbatVal");
+      vEl.textContent = vbat > 0 ? `${vbat.toFixed(2)}V (${pct}%)` : "--";
+      vEl.style.color = (vbat > 0 && vbat < 2.55) ? "#ef4444" : "";
+
+      const badge = document.getElementById("boilerBadge");
+      if (s.boilerOn) {
+        badge.textContent = "KOMBİ YANIYOR";
+        badge.className = "boiler-badge boiler-on";
+      } else {
+        badge.textContent = "KOMBİ KAPALI";
+        badge.className = "boiler-badge boiler-off";
+      }
+
+      document.getElementById("reasonText").textContent = s.reason || "";
+      document.getElementById("threshInfo").textContent = `Açma: ${s.onThresh}°C | Kapama: ${s.offThresh}°C`;
+      const ageMin = Math.floor((s.sensorAgeSec || 0) / 60);
+      document.getElementById("sensorAgeInfo").textContent = s.hasSensor ? `Son sensör verisi: ${ageMin} dk önce` : "Sensör verisi yok";
+
+      const alertEl = document.getElementById("alertBanner");
+      if (s.failsafe) {
+        alertEl.textContent = "GÜVENLİK UYARISI: Oda sensöründen veri alınamıyor! Kombi güvenlik amacıyla kapatıldı.";
+        alertEl.style.display = "block";
+      } else if (vbat > 0 && vbat < 2.55) {
+        alertEl.textContent = `DÜŞÜK PİL UYARISI: Sensör pilleri zayıfladı (${vbat.toFixed(2)}V). Yakında değiştirin.`;
+        alertEl.style.display = "block";
+      } else {
+        alertEl.style.display = "none";
+      }
+    }
+
+    function renderConfig(c) {
+      if (!c) return;
+      currentCfg = c;
+
+      document.querySelectorAll(".mode-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.mode === c.mode);
+      });
+      document.getElementById("manualTempVal").textContent = `${Number(c.manualTemp).toFixed(1)}°`;
+      document.getElementById("nightTempVal").textContent = `${Number(c.nightTemp).toFixed(1)}°`;
+
+      if (!scheduleRendered && Array.isArray(c.days)) {
+        buildScheduleForm(c.days);
+        fillAlgoForm(c.algo || {});
+        scheduleRendered = true;
+      }
+    }
+
+    function buildScheduleForm(days) {
+      const container = document.getElementById("scheduleContainer");
+      container.innerHTML = "";
+      days.forEach((d, idx) => {
+        const div = document.createElement("div");
+        div.className = "day-card";
+        div.innerHTML = `
+          <div class="day-name">${DAY_NAMES[idx]}</div>
+          <div class="slot-grid">
+            <div class="slot-box">
+              <label>Sabah (Saat / °C)</label>
+              <div class="slot-inputs">
+                <input type="time" id="d${idx}_mTime" value="${d.mTime || "07:00"}" />
+                <input type="number" step="0.5" id="d${idx}_mTemp" value="${d.mTemp ?? 21.5}" />
+              </div>
+            </div>
+            <div class="slot-box">
+              <label>Gündüz (Saat / °C)</label>
+              <div class="slot-inputs">
+                <input type="time" id="d${idx}_dTime" value="${d.dTime || "09:00"}" />
+                <input type="number" step="0.5" id="d${idx}_dTemp" value="${d.dTemp ?? 20.0}" />
+              </div>
+            </div>
+            <div class="slot-box">
+              <label>Akşam (Saat / °C)</label>
+              <div class="slot-inputs">
+                <input type="time" id="d${idx}_eTime" value="${d.eTime || "17:30"}" />
+                <input type="number" step="0.5" id="d${idx}_eTemp" value="${d.eTemp ?? 22.0}" />
+              </div>
+            </div>
+            <div class="slot-box">
+              <label>Gece Başlangıç (Uyku °C)</label>
+              <div class="slot-inputs">
+                <input type="time" id="d${idx}_nTime" value="${d.nTime || "23:00"}" />
+              </div>
+            </div>
+          </div>`;
+        container.appendChild(div);
+      });
+    }
+
+    function fillAlgoForm(a) {
+      document.getElementById("a_hystOn").value = a.hystOn ?? 0.3;
+      document.getElementById("a_hystOff").value = a.hystOff ?? 0.2;
+      document.getElementById("a_weatherComp").checked = a.weatherComp !== false;
+      document.getElementById("a_mildRefTemp").value = a.mildRefTemp ?? 10.0;
+      document.getElementById("a_overshootCoeff").value = a.overshootCoeff ?? 0.03;
+      document.getElementById("a_coldRefTemp").value = a.coldRefTemp ?? 2.0;
+      document.getElementById("a_preheatEnabled").checked = a.preheatEnabled !== false;
+      document.getElementById("a_preheatMinPerDeg").value = a.preheatMinPerDeg ?? 12;
+      document.getElementById("a_preheatMaxMin").value = a.preheatMaxMin ?? 60;
+      document.getElementById("a_summerCutoff").value = a.summerCutoff ?? 19.0;
+      document.getElementById("a_minOnMin").value = a.minOnMin ?? 5;
+      document.getElementById("a_minOffMin").value = a.minOffMin ?? 5;
+      document.getElementById("a_failsafeMin").value = a.failsafeMin ?? 30;
+    }
+
+    async function pushConfig(updated) {
+      updated.updatedAt = Math.floor(Date.now() / 1000);
+      const res = await fetch(fbEndpoint("/thermostat/config"), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated)
+      });
+      if (res.ok) {
+        currentCfg = updated;
+        renderConfig(updated);
+        showToast("Kaydedildi! ESP32 en geç 10 sn içinde uygular.");
+      } else {
+        showToast("Kaydetme hatası! Firebase kurallarını kontrol edin.");
+      }
+    }
+
+    function setMode(m) {
+      if (!currentCfg) return;
+      currentCfg.mode = m;
+      pushConfig(currentCfg);
+    }
+
+    function stepTemp(field, delta) {
+      if (!currentCfg) return;
+      const val = Math.max(10, Math.min(30, Number((Number(currentCfg[field]) + delta).toFixed(1))));
+      currentCfg[field] = val;
+      pushConfig(currentCfg);
+    }
+
+    function copyDay(fromIdx, toIdx) {
+      ["mTime", "mTemp", "dTime", "dTemp", "eTime", "eTemp", "nTime"].forEach(k => {
+        document.getElementById(`d${toIdx}_${k}`).value = document.getElementById(`d${fromIdx}_${k}`).value;
+      });
+    }
+
+    function copyMonToWeekdays() {
+      for (let i = 1; i <= 4; i++) copyDay(0, i);
+      showToast("Pazartesi hafta içi günlere kopyalandı (Kaydet'e basın)");
+    }
+
+    function copySatToSun() {
+      copyDay(5, 6);
+      showToast("Cumartesi Pazar'a kopyalandı (Kaydet'e basın)");
+    }
+
+    function saveSchedule() {
+      if (!currentCfg) return;
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        days.push({
+          mTime: document.getElementById(`d${i}_mTime`).value,
+          mTemp: parseFloat(document.getElementById(`d${i}_mTemp`).value),
+          dTime: document.getElementById(`d${i}_dTime`).value,
+          dTemp: parseFloat(document.getElementById(`d${i}_dTemp`).value),
+          eTime: document.getElementById(`d${i}_eTime`).value,
+          eTemp: parseFloat(document.getElementById(`d${i}_eTemp`).value),
+          nTime: document.getElementById(`d${i}_nTime`).value
+        });
+      }
+      currentCfg.days = days;
+      pushConfig(currentCfg);
+    }
+
+    function saveAlgo() {
+      if (!currentCfg) return;
+      currentCfg.algo = {
+        ...currentCfg.algo,
+        hystOn: parseFloat(document.getElementById("a_hystOn").value),
+        hystOff: parseFloat(document.getElementById("a_hystOff").value),
+        weatherComp: document.getElementById("a_weatherComp").checked,
+        mildRefTemp: parseFloat(document.getElementById("a_mildRefTemp").value),
+        overshootCoeff: parseFloat(document.getElementById("a_overshootCoeff").value),
+        coldRefTemp: parseFloat(document.getElementById("a_coldRefTemp").value),
+        preheatEnabled: document.getElementById("a_preheatEnabled").checked,
+        preheatMinPerDeg: parseFloat(document.getElementById("a_preheatMinPerDeg").value),
+        preheatMaxMin: parseInt(document.getElementById("a_preheatMaxMin").value, 10),
+        summerCutoff: parseFloat(document.getElementById("a_summerCutoff").value),
+        minOnMin: parseInt(document.getElementById("a_minOnMin").value, 10),
+        minOffMin: parseInt(document.getElementById("a_minOffMin").value, 10),
+        failsafeMin: parseInt(document.getElementById("a_failsafeMin").value, 10)
+      };
+      pushConfig(currentCfg);
+    }
+
+    async function loadHistory() {
+      if (!dbUrl) return;
+      try {
+        const res = await fetch(fbEndpoint("/thermostat/history"));
+        const raw = await res.json();
+        if (!raw) return;
+        const cutoff = Math.floor(Date.now() / 1000) - 86400;
+        const pts = Object.keys(raw)
+          .map(k => ({ ts: Number(k), ...raw[k] }))
+          .filter(p => p.ts >= cutoff)
+          .sort((a, b) => a.ts - b.ts);
+        drawChart(pts);
+      } catch (e) {}
+    }
+
+    function drawChart(pts) {
+      const box = document.getElementById("chartContainer");
+      if (!pts.length) {
+        box.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:24px 0;text-align:center">Son 24 saatte veri yok.</div>`;
+        return;
+      }
+      const W = 600, H = 190, padL = 34, padR = 10, padT = 12, padB = 22;
+      const vals = pts.flatMap(p => [p.t, p.g, p.o]).filter(v => typeof v === "number");
+      const minY = Math.floor(Math.min(...vals) - 1);
+      const maxY = Math.ceil(Math.max(...vals) + 1);
+      const spanY = Math.max(2, maxY - minY);
+      const minX = pts[0].ts, maxX = Math.max(pts[pts.length - 1].ts, minX + 60);
+
+      const sx = ts => padL + ((ts - minX) / (maxX - minX)) * (W - padL - padR);
+      const sy = v  => padT + (1 - (v - minY) / spanY) * (H - padT - padB);
+      const pathFor = key => pts.map((p, i) => `${i ? "L" : "M"}${sx(p.ts).toFixed(1)},${sy(p[key]).toFixed(1)}`).join(" ");
+
+      let boilerBars = "";
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i].b) {
+          const x1 = sx(pts[i].ts);
+          const x2 = (i + 1 < pts.length) ? sx(pts[i + 1].ts) : x1 + 6;
+          boilerBars += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${Math.max(3, x2 - x1).toFixed(1)}" height="${H - padT - padB}" fill="rgba(239,68,68,0.18)" />`;
+        }
+      }
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+          ${boilerBars}
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#334155" />
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#334155" />
+          <text x="4" y="${padT + 8}" fill="#94a3b8" font-size="11">${maxY}°</text>
+          <text x="4" y="${H - padB}" fill="#94a3b8" font-size="11">${minY}°</text>
+          <path d="${pathFor("o")}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
+          <path d="${pathFor("g")}" fill="none" stroke="#f59e0b" stroke-width="1.8" />
+          <path d="${pathFor("t")}" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+        </svg>`;
+    }
+
+    async function pollAll() {
+      if (!dbUrl) {
+        document.getElementById("setupBox").style.display = "block";
+        document.getElementById("syncStatus").textContent = "Ayar bekleniyor";
+        return;
+      }
+      try {
+        const [sRes, cRes] = await Promise.all([
+          fetch(fbEndpoint("/thermostat/state")),
+          fetch(fbEndpoint("/thermostat/config"))
+        ]);
+        const s = await sRes.json();
+        const c = await cRes.json();
+        renderState(s);
+        renderConfig(c);
+        document.getElementById("syncStatus").textContent = "Canlı Bağlı";
+        document.getElementById("syncStatus").style.color = "#4ade80";
+      } catch (e) {
+        document.getElementById("syncStatus").textContent = "Bağlantı hatası";
+        document.getElementById("syncStatus").style.color = "#f87171";
+      }
+    }
+
+    pollAll();
+    loadHistory();
+    setInterval(pollAll, 8000);
+    setInterval(loadHistory, 120000);
+  </script>
+</body>
+</html>
