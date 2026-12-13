@@ -612,8 +612,8 @@
 
       <div class="algo-row">
         <div>
-          <strong>Sensör Kopma Güvenliği (dk)</strong>
-          <div class="desc">Bu süre boyunca sensörden veri gelmezse kombi kapatılır</div>
+          <strong>Sensör Kopma Süresi (dk)</strong>
+          <div class="desc">Bu süre boyunca sensörden veri gelmezse kombi manuel ayarında AÇIK tutulur</div>
         </div>
         <input type="number" step="5" id="a_failsafeMin" />
       </div>
@@ -698,7 +698,7 @@
 
       const alertEl = document.getElementById("alertBanner");
       if (s.failsafe) {
-        alertEl.textContent = "GÜVENLİK UYARISI: Oda sensöründen veri alınamıyor! Kombi güvenlik amacıyla kapatıldı.";
+        alertEl.textContent = "UYARI: Oda sensöründen veri alınamıyor! Evin soğumaması için kombi AÇIK bırakıldı (kombinin kendi manuel ayarında devam ediyor).";
         alertEl.style.display = "block";
       } else {
         alertEl.style.display = "none";
