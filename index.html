@@ -17,6 +17,7 @@
       --hot: #ef4444;
       --warm: #f59e0b;
       --ok: #22c55e;
+      --away: #8b5cf6;
       --radius: 16px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -74,6 +75,10 @@
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 14px;
+    }
+    .card.away-active {
+      border-color: var(--away);
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.14), var(--card));
     }
     .card-title {
       font-size: 14px;
@@ -138,9 +143,12 @@
 
     .mode-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 6px;
       margin-bottom: 14px;
+    }
+    @media (max-width: 480px) {
+      .mode-grid { grid-template-columns: repeat(3, 1fr); }
     }
     .mode-btn {
       background: var(--card2);
@@ -148,11 +156,51 @@
       border: 1px solid var(--border);
       padding: 10px 4px;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
     .mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .mode-btn[data-mode="away"].active { background: var(--away); border-color: var(--away); }
+
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .shift-btn {
+      background: var(--card2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .shift-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .shift-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .shift-btn.active .shift-sub { color: #bfdbfe; }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--card2);
+      border-radius: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
 
     .stepper-row {
       display: flex;
@@ -223,12 +271,12 @@
     }
     .slot-box label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     .slot-inputs { display: flex; gap: 6px; }
-    input[type="time"], input[type="number"], input[type="text"] {
+    input[type="time"], input[type="number"], input[type="text"], input[type="datetime-local"] {
       background: var(--card2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 8px;
+      padding: 7px 8px;
       font-size: 13px;
       width: 100%;
     }
@@ -293,7 +341,7 @@
 
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('dash', this)">Kontrol</button>
-    <button class="tab-btn" onclick="switchTab('sched', this)">Haftalık Program</button>
+    <button class="tab-btn" onclick="switchTab('sched', this)">3 Vardiya Programı</button>
     <button class="tab-btn" onclick="switchTab('algo', this)">Akıllı Algoritma</button>
   </div>
 
@@ -321,7 +369,7 @@
           <div class="val" id="outdoorVal">--.- °C</div>
         </div>
         <div class="metric">
-          <div class="lbl">Sensör Pili</div>
+          <div class="lbl">Sensör Güç</div>
           <div class="val" id="vbatVal">-- V</div>
         </div>
       </div>
@@ -333,14 +381,37 @@
       </div>
     </div>
 
+    <!-- HIZLI MOD VE AKTİF VARDİYA -->
     <div class="card">
-      <div class="card-title">Hızlı Kontrol</div>
+      <div class="card-title">Çalışma Modu</div>
       <div class="mode-grid">
         <button class="mode-btn" data-mode="auto" onclick="setMode('auto')">Otomatik</button>
         <button class="mode-btn" data-mode="manual" onclick="setMode('manual')">Manuel</button>
-        <button class="mode-btn" data-mode="night" onclick="setMode('night')">Gece</button>
+        <button class="mode-btn" data-mode="night" onclick="setMode('night')">Uyku</button>
+        <button class="mode-btn" data-mode="away" onclick="setMode('away')">Evde Yokum</button>
         <button class="mode-btn" data-mode="off" onclick="setMode('off')">Kapalı</button>
       </div>
+
+      <div class="card-title" style="margin-top:6px">Aktif Vardiya Profili (Otomatik Mod İçin)</div>
+      <div class="shift-grid">
+        <button class="shift-btn" id="dashShift0" onclick="selectActiveProfile(0)">
+          <div id="dashShiftName0">Vardiya 1</div>
+          <div class="shift-sub">Profil 1</div>
+        </button>
+        <button class="shift-btn" id="dashShift1" onclick="selectActiveProfile(1)">
+          <div id="dashShiftName1">Vardiya 2</div>
+          <div class="shift-sub">Profil 2</div>
+        </button>
+        <button class="shift-btn" id="dashShift2" onclick="selectActiveProfile(2)">
+          <div id="dashShiftName2">Vardiya 3</div>
+          <div class="shift-sub">Profil 3</div>
+        </button>
+      </div>
+
+      <label class="toggle-row">
+        <span>Her Pazartesi 00:00'da otomatik vardiya değiştir (Gündüz → Gece → Akşam)</span>
+        <input type="checkbox" id="autoRotateToggle" onchange="toggleAutoRotate(this.checked)" />
+      </label>
 
       <div class="stepper-row">
         <div>
@@ -356,13 +427,42 @@
 
       <div class="stepper-row">
         <div>
-          <div style="font-weight:600;font-size:14px">Gece Uyku Sıcaklığı</div>
-          <div style="font-size:12px;color:var(--muted)">Gece diliminde ve Gece modunda geçerli</div>
+          <div style="font-weight:600;font-size:14px">Aktif Vardiya Uyku Sıcaklığı</div>
+          <div style="font-size:12px;color:var(--muted)" id="activeNightSub">Uyku modunda geçerli</div>
         </div>
         <div class="stepper">
-          <button class="step-btn" onclick="stepTemp('nightTemp', -0.5)">−</button>
+          <button class="step-btn" onclick="stepProfileNight(-0.5)">−</button>
           <div class="step-val" id="nightTempVal">19.0°</div>
-          <button class="step-btn" onclick="stepTemp('nightTemp', 0.5)">+</button>
+          <button class="step-btn" onclick="stepProfileNight(0.5)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVDE YOKUM (TATİL) AYARLARI -->
+    <div class="card" id="awayCard">
+      <div class="card-title">
+        <span>Evde Yokum (Tatil) Modu Ayarları</span>
+        <span id="awayStatusTag" style="font-size:11px;color:#c4b5fd"></span>
+      </div>
+      <div class="stepper-row" style="border-top:none;padding-top:0">
+        <div>
+          <div style="font-weight:600;font-size:14px">Evde Yokum Sıcaklığı</div>
+          <div style="font-size:12px;color:var(--muted)">Uzun süre yokken evi koruma derecesi</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" onclick="stepTemp('awayTemp', -0.5)">−</button>
+          <div class="step-val" id="awayTempVal">17.0°</div>
+          <button class="step-btn" onclick="stepTemp('awayTemp', 0.5)">+</button>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px">
+          İsteğe Bağlı Dönüş Tarihi &amp; Saati (Boşsa siz kapatana kadar Evde Yokum'da kalır; tarih girilirse dönüşte otomatik ön ısıtma yapıp vardiya programına geçer):
+        </label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input type="datetime-local" id="awayReturnInput" style="flex:1;min-width:190px" />
+          <button class="btn-secondary" onclick="saveAwayReturn(false)">Kaydet</button>
+          <button class="btn-secondary" onclick="saveAwayReturn(true)">Süresiz Yap</button>
         </div>
       </div>
     </div>
@@ -384,23 +484,40 @@
     </div>
   </section>
 
-  <!-- TAB 2: HAFTALIK PROGRAM -->
+  <!-- TAB 2: 3 VARDİYA HAFTALIK PROGRAM -->
   <section id="tab-sched" class="tab-panel">
     <div class="card">
-      <div class="card-title">7 Günlük Haftalık Program</div>
+      <div class="card-title">Düzenlenecek Vardiya Profilini Seçin</div>
+      <div class="shift-grid">
+        <button class="shift-btn active" id="editTab0" onclick="switchEditProfile(0)">Vardiya 1</button>
+        <button class="shift-btn" id="editTab1" onclick="switchEditProfile(1)">Vardiya 2</button>
+        <button class="shift-btn" id="editTab2" onclick="switchEditProfile(2)">Vardiya 3</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:12px">
+        <div>
+          <label style="font-size:11px;color:var(--muted)">Profil Adı</label>
+          <input type="text" id="editProfileName" placeholder="Örn: Gündüz Vardiyası" />
+        </div>
+        <div>
+          <label style="font-size:11px;color:var(--muted)">Profil Uyku °C</label>
+          <input type="number" step="0.5" id="editProfileNight" />
+        </div>
+      </div>
+
       <div class="helper-row">
         <button class="btn-secondary" onclick="copyMonToWeekdays()">Pazartesi → Hafta İçi (Sal-Cum)</button>
         <button class="btn-secondary" onclick="copySatToSun()">Cumartesi → Pazar</button>
       </div>
       <div id="scheduleContainer"></div>
-      <button class="btn-primary" onclick="saveSchedule()">Haftalık Programı Kaydet</button>
+      <button class="btn-primary" onclick="saveCurrentEditProfile()">Bu Vardiya Profilini Kaydet</button>
     </div>
   </section>
 
   <!-- TAB 3: AKILLI ALGORİTMA -->
   <section id="tab-algo" class="tab-panel">
     <div class="card">
-      <div class="card-title">Dış Sıcaklık & Akıllı Algoritma Ayarları</div>
+      <div class="card-title">Dış Sıcaklık &amp; Akıllı Algoritma Ayarları (Tüm Vardiyalarda Ortak)</div>
 
       <div class="algo-row">
         <div>
@@ -453,7 +570,7 @@
       <div class="algo-row">
         <div>
           <strong>Akıllı Ön Isıtma (Pre-Heat)</strong>
-          <div class="desc">Sonraki program saatine dış sıcaklığa göre önceden hazırlanır</div>
+          <div class="desc">Sonraki dilime veya tatil dönüşüne dış sıcaklığa göre önceden hazırlanır</div>
         </div>
         <input type="checkbox" id="a_preheatEnabled" />
       </div>
@@ -512,7 +629,8 @@
     let dbUrl = (window.TERMOSTAT_CONFIG && window.TERMOSTAT_CONFIG.firebaseDbUrl) || localStorage.getItem("fb_url") || "";
     let dbAuth = (window.TERMOSTAT_CONFIG && window.TERMOSTAT_CONFIG.firebaseAuth) || "";
     let currentCfg = null;
-    let scheduleRendered = false;
+    let editingProfileIdx = 0;
+    let formsInitialized = false;
 
     function fbEndpoint(path) {
       let clean = dbUrl.replace(/\/+$/, "");
@@ -523,7 +641,7 @@
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2400);
+      setTimeout(() => { t.style.display = "none"; }, 2600);
     }
 
     function switchTab(id, btn) {
@@ -535,15 +653,19 @@
 
     function saveManualUrl() {
       const v = document.getElementById("manualFbUrl").value.trim().replace(/\/+$/, "");
-      if (!v.startsWith("https://")) {
-        showToast("Geçerli bir https:// Firebase URL girin");
-        return;
-      }
+      if (!v.startsWith("https://")) { showToast("Geçerli bir https:// Firebase URL girin"); return; }
       dbUrl = v;
       localStorage.setItem("fb_url", v);
       document.getElementById("setupBox").style.display = "none";
       pollAll();
       loadHistory();
+    }
+
+    function epochToLocalInput(ep) {
+      if (!ep || ep <= 0) return "";
+      const d = new Date(ep * 1000);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
     function renderState(s) {
@@ -557,10 +679,8 @@
       document.getElementById("outdoorVal").textContent = s.hasOutdoor ? `${Number(s.outdoorTemp).toFixed(1)} °C` : "--";
 
       const vbat = Number(s.vbat || 0);
-      const pct = Math.max(0, Math.min(100, Math.round(((vbat - 2.4) / 0.7) * 100)));
       const vEl = document.getElementById("vbatVal");
-      vEl.textContent = vbat > 0 ? `${vbat.toFixed(2)}V (${pct}%)` : "--";
-      vEl.style.color = (vbat > 0 && vbat < 2.55) ? "#ef4444" : "";
+      vEl.textContent = vbat > 0 ? `${vbat.toFixed(2)}V` : "USB";
 
       const badge = document.getElementById("boilerBadge");
       if (s.boilerOn) {
@@ -580,67 +700,84 @@
       if (s.failsafe) {
         alertEl.textContent = "GÜVENLİK UYARISI: Oda sensöründen veri alınamıyor! Kombi güvenlik amacıyla kapatıldı.";
         alertEl.style.display = "block";
-      } else if (vbat > 0 && vbat < 2.55) {
-        alertEl.textContent = `DÜŞÜK PİL UYARISI: Sensör pilleri zayıfladı (${vbat.toFixed(2)}V). Yakında değiştirin.`;
-        alertEl.style.display = "block";
       } else {
         alertEl.style.display = "none";
       }
     }
 
     function renderConfig(c) {
-      if (!c) return;
+      if (!c || !Array.isArray(c.profiles)) return;
       currentCfg = c;
 
       document.querySelectorAll(".mode-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.mode === c.mode);
       });
-      document.getElementById("manualTempVal").textContent = `${Number(c.manualTemp).toFixed(1)}°`;
-      document.getElementById("nightTempVal").textContent = `${Number(c.nightTemp).toFixed(1)}°`;
+      document.getElementById("awayCard").classList.toggle("away-active", c.mode === "away");
 
-      if (!scheduleRendered && Array.isArray(c.days)) {
-        buildScheduleForm(c.days);
+      const ap = c.activeProfile || 0;
+      for (let i = 0; i < 3; i++) {
+        const pName = (c.profiles[i] && c.profiles[i].name) || `Vardiya ${i + 1}`;
+        document.getElementById(`dashShiftName${i}`).textContent = pName;
+        document.getElementById(`dashShift${i}`).classList.toggle("active", i === ap);
+        document.getElementById(`editTab${i}`).textContent = pName;
+      }
+
+      document.getElementById("autoRotateToggle").checked = !!c.autoRotateShift;
+      document.getElementById("manualTempVal").textContent = `${Number(c.manualTemp).toFixed(1)}°`;
+      document.getElementById("awayTempVal").textContent = `${Number(c.awayTemp ?? 17.0).toFixed(1)}°`;
+      const activeProf = c.profiles[ap] || { name: "Vardiya", nightTemp: 19.0 };
+      document.getElementById("nightTempVal").textContent = `${Number(activeProf.nightTemp).toFixed(1)}°`;
+      document.getElementById("activeNightSub").textContent = `${activeProf.name} uyku derecesi`;
+
+      const awayTag = document.getElementById("awayStatusTag");
+      if (c.awayReturnEpoch && c.awayReturnEpoch > 0) {
+        awayTag.textContent = "Dönüş: " + new Date(c.awayReturnEpoch * 1000).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      } else {
+        awayTag.textContent = "Süresiz";
+      }
+
+      if (!formsInitialized) {
+        editingProfileIdx = ap;
+        document.getElementById("awayReturnInput").value = epochToLocalInput(c.awayReturnEpoch);
+        renderEditProfileForm(editingProfileIdx);
         fillAlgoForm(c.algo || {});
-        scheduleRendered = true;
+        formsInitialized = true;
       }
     }
 
-    function buildScheduleForm(days) {
+    function switchEditProfile(idx) {
+      editingProfileIdx = idx;
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`editTab${i}`).classList.toggle("active", i === idx);
+      }
+      renderEditProfileForm(idx);
+    }
+
+    function renderEditProfileForm(idx) {
+      if (!currentCfg || !currentCfg.profiles || !currentCfg.profiles[idx]) return;
+      const prof = currentCfg.profiles[idx];
+      document.getElementById("editProfileName").value = prof.name || `Vardiya ${idx + 1}`;
+      document.getElementById("editProfileNight").value = prof.nightTemp ?? 19.0;
+
       const container = document.getElementById("scheduleContainer");
       container.innerHTML = "";
-      days.forEach((d, idx) => {
+      (prof.days || []).forEach((d, dayIdx) => {
+        const t = d.t || ["07:00", "09:00", "17:30", "23:00"];
+        const c = d.c || [21.5, 20.0, 22.0, 19.0];
         const div = document.createElement("div");
         div.className = "day-card";
         div.innerHTML = `
-          <div class="day-name">${DAY_NAMES[idx]}</div>
+          <div class="day-name">${DAY_NAMES[dayIdx]}</div>
           <div class="slot-grid">
-            <div class="slot-box">
-              <label>Sabah (Saat / °C)</label>
-              <div class="slot-inputs">
-                <input type="time" id="d${idx}_mTime" value="${d.mTime || "07:00"}" />
-                <input type="number" step="0.5" id="d${idx}_mTemp" value="${d.mTemp ?? 21.5}" />
+            ${[0, 1, 2, 3].map(s => `
+              <div class="slot-box">
+                <label>Dilim ${s + 1} (Saat / °C)</label>
+                <div class="slot-inputs">
+                  <input type="time" id="d${dayIdx}_t${s}" value="${t[s] || "08:00"}" />
+                  <input type="number" step="0.5" id="d${dayIdx}_c${s}" value="${c[s] ?? 20.0}" />
+                </div>
               </div>
-            </div>
-            <div class="slot-box">
-              <label>Gündüz (Saat / °C)</label>
-              <div class="slot-inputs">
-                <input type="time" id="d${idx}_dTime" value="${d.dTime || "09:00"}" />
-                <input type="number" step="0.5" id="d${idx}_dTemp" value="${d.dTemp ?? 20.0}" />
-              </div>
-            </div>
-            <div class="slot-box">
-              <label>Akşam (Saat / °C)</label>
-              <div class="slot-inputs">
-                <input type="time" id="d${idx}_eTime" value="${d.eTime || "17:30"}" />
-                <input type="number" step="0.5" id="d${idx}_eTemp" value="${d.eTemp ?? 22.0}" />
-              </div>
-            </div>
-            <div class="slot-box">
-              <label>Gece Başlangıç (Uyku °C)</label>
-              <div class="slot-inputs">
-                <input type="time" id="d${idx}_nTime" value="${d.nTime || "23:00"}" />
-              </div>
-            </div>
+            `).join("")}
           </div>`;
         container.appendChild(div);
       });
@@ -684,44 +821,87 @@
       pushConfig(currentCfg);
     }
 
+    function selectActiveProfile(idx) {
+      if (!currentCfg) return;
+      currentCfg.activeProfile = idx;
+      if (currentCfg.mode !== "auto") currentCfg.mode = "auto";
+      pushConfig(currentCfg);
+    }
+
+    function toggleAutoRotate(val) {
+      if (!currentCfg) return;
+      currentCfg.autoRotateShift = !!val;
+      pushConfig(currentCfg);
+    }
+
     function stepTemp(field, delta) {
       if (!currentCfg) return;
-      const val = Math.max(10, Math.min(30, Number((Number(currentCfg[field]) + delta).toFixed(1))));
-      currentCfg[field] = val;
+      const minV = (field === "awayTemp") ? 8 : 10;
+      const maxV = (field === "awayTemp") ? 24 : 30;
+      const cur = Number(currentCfg[field] ?? 17.0);
+      currentCfg[field] = Math.max(minV, Math.min(maxV, Number((cur + delta).toFixed(1))));
+      pushConfig(currentCfg);
+    }
+
+    function stepProfileNight(delta) {
+      if (!currentCfg || !currentCfg.profiles) return;
+      const ap = currentCfg.activeProfile || 0;
+      const cur = Number(currentCfg.profiles[ap].nightTemp ?? 19.0);
+      currentCfg.profiles[ap].nightTemp = Math.max(10, Math.min(28, Number((cur + delta).toFixed(1))));
+      pushConfig(currentCfg);
+    }
+
+    function saveAwayReturn(clearIt) {
+      if (!currentCfg) return;
+      if (clearIt) {
+        currentCfg.awayReturnEpoch = 0;
+        document.getElementById("awayReturnInput").value = "";
+      } else {
+        const val = document.getElementById("awayReturnInput").value;
+        if (!val) { currentCfg.awayReturnEpoch = 0; }
+        else {
+          const ep = Math.floor(new Date(val).getTime() / 1000);
+          if (isNaN(ep) || ep <= Math.floor(Date.now() / 1000)) {
+            showToast("İleri bir tarih/saat seçin!");
+            return;
+          }
+          currentCfg.awayReturnEpoch = ep;
+        }
+      }
       pushConfig(currentCfg);
     }
 
     function copyDay(fromIdx, toIdx) {
-      ["mTime", "mTemp", "dTime", "dTemp", "eTime", "eTemp", "nTime"].forEach(k => {
-        document.getElementById(`d${toIdx}_${k}`).value = document.getElementById(`d${fromIdx}_${k}`).value;
-      });
+      for (let s = 0; s < 4; s++) {
+        document.getElementById(`d${toIdx}_t${s}`).value = document.getElementById(`d${fromIdx}_t${s}`).value;
+        document.getElementById(`d${toIdx}_c${s}`).value = document.getElementById(`d${fromIdx}_c${s}`).value;
+      }
     }
-
     function copyMonToWeekdays() {
       for (let i = 1; i <= 4; i++) copyDay(0, i);
       showToast("Pazartesi hafta içi günlere kopyalandı (Kaydet'e basın)");
     }
-
     function copySatToSun() {
       copyDay(5, 6);
       showToast("Cumartesi Pazar'a kopyalandı (Kaydet'e basın)");
     }
 
-    function saveSchedule() {
-      if (!currentCfg) return;
+    function saveCurrentEditProfile() {
+      if (!currentCfg || !currentCfg.profiles) return;
       const days = [];
-      for (let i = 0; i < 7; i++) {
-        days.push({
-          mTime: document.getElementById(`d${i}_mTime`).value,
-          mTemp: parseFloat(document.getElementById(`d${i}_mTemp`).value),
-          dTime: document.getElementById(`d${i}_dTime`).value,
-          dTemp: parseFloat(document.getElementById(`d${i}_dTemp`).value),
-          eTime: document.getElementById(`d${i}_eTime`).value,
-          eTemp: parseFloat(document.getElementById(`d${i}_eTemp`).value),
-          nTime: document.getElementById(`d${i}_nTime`).value
-        });
+      for (let d = 0; d < 7; d++) {
+        const t = [], c = [];
+        for (let s = 0; s < 4; s++) {
+          t.push(document.getElementById(`d${d}_t${s}`).value);
+          c.push(parseFloat(document.getElementById(`d${d}_c${s}`).value));
+        }
+        days.push({ t, c });
       }
-      currentCfg.days = days;
+      currentCfg.profiles[editingProfileIdx] = {
+        name: document.getElementById("editProfileName").value.trim() || `Vardiya ${editingProfileIdx + 1}`,
+        nightTemp: parseFloat(document.getElementById("editProfileNight").value) || 19.0,
+        days
+      };
       pushConfig(currentCfg);
     }
 
